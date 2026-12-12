@@ -1,0 +1,19 @@
+{
+  "name": "starlight-sleigh",
+  "version": "1.0.0",
+  "description": "A 3D Christmas Eve sleigh game that runs in the browser",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --dev",
+    "test": "node --test test/governor.test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  },
+  "private": true
+}

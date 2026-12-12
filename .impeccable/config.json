@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/style.css"
+        ],
+        "createdAt": "2026-12-12T22:32:24.364Z",
+        "reason": "agent judgment: gold-foil gradient on the game's title logo is an intentional, domain-appropriate effect (Christmas title card), not body text or metrics"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/index.html"
+        ],
+        "createdAt": "2026-12-12T23:18:13.520Z",
+        "reason": "Agent: detector reads h1/h2 as 16px because sizes live in src/style.css (logo clamp 48-112px, panel h2 34-44px vs body 14.5-19px)"
+      }
+    ]
+  }
+}

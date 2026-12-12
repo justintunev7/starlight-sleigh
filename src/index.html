@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E" />
+<title>Starlight Sleigh — A Christmas Eve Flight</title>
+<style>
+/*__STYLES__*/
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="loading" class="screen visible">
+  <div class="loading-inner">
+    <div class="loading-star">✦</div>
+    <div class="loading-text" id="loading-text">Waking the reindeer…</div>
+    <div class="loading-bar"><div id="loading-fill"></div></div>
+  </div>
+</div>
+
+<div id="title" class="screen">
+  <div class="title-wrap">
+    <div class="eyebrow">A Christmas Eve flight</div>
+    <h1 class="logo"><span class="logo-a">Starlight</span><span class="logo-b">Sleigh</span></h1>
+    <p class="tagline">The whole village is asleep. Every lit beacon is a wish.<br/>Drop presents down the chimneys before the sun comes up.</p>
+    <div class="menu">
+      <button id="btn-start" class="btn primary">Begin the Night</button>
+      <button id="btn-how" class="btn">How to Fly</button>
+    </div>
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="opt-music" checked /><span>Music</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-sfx" checked /><span>Sound</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-mouse" /><span>Mouse steering</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-invert" /><span>Invert pitch</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-hq" checked /><span>High quality</span></label>
+    </div>
+    <div class="best" id="best-line"></div>
+  </div>
+  <div id="how" class="panel hidden">
+    <h2>How to Fly</h2>
+    <div class="how-grid">
+      <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>or arrow keys: steer, climb, dive</span></div>
+      <div class="keys"><kbd class="wide">Space</kbd><span>or click: drop a present</span></div>
+      <div class="keys"><kbd class="wide">Shift</kbd><span>or right-click: reindeer boost (uses magic)</span></div>
+      <div class="keys"><kbd>C</kbd><span>switch camera: chase or high aim view</span></div>
+      <div class="keys"><kbd>P</kbd><span>pause</span></div>
+    </div>
+    <ul class="how-list">
+      <li><b class="gold">Golden beacons</b> mark houses that made a wish. The glowing arc shows where your present will land.</li>
+      <li>Down the chimney is a <b class="green">Perfect</b> delivery: big points, a firework, and extra night time. A roof or doorstep still counts.</li>
+      <li>Deliver in quick succession to build your <b>combo</b>, up to ×8. A miss resets it.</li>
+      <li><b class="pink">Rainbow wishes</b> appear now and then. They are worth double but fade fast.</li>
+      <li>Fly through <b class="red">candy-cane rings</b> for more presents, and through the <b class="gold">North Star ring</b> above the Great Tree to refill your sack.</li>
+      <li>Collect <b class="gold">stars</b> for magic. Grumpy snowmen throw snowballs. Drop a present on one to cheer it up.</li>
+    </ul>
+    <button id="btn-how-close" class="btn">Got it</button>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div class="hud-tl">
+    <div class="score-label">Score</div>
+    <div class="score" id="hud-score">0</div>
+    <div class="combo" id="hud-combo"><span id="hud-combo-x">×1</span><div class="combo-bar"><div id="hud-combo-fill"></div></div></div>
+  </div>
+  <div class="hud-tc">
+    <div class="clock"><span class="moon-ico">☾</span><span id="hud-clock">12:00 AM</span><span class="sun-ico">☀</span></div>
+    <div class="night-bar"><div id="hud-night"></div></div>
+  </div>
+  <div class="hud-tr">
+    <div class="delivered"><span id="hud-delivered">0</span><small>wishes granted</small></div>
+  </div>
+  <div class="hud-bl">
+    <div class="sack">
+      <div class="sack-ico">🎁</div>
+      <div><div class="sack-count"><span id="hud-presents">15</span><small>/<span id="hud-presents-max">20</span></small></div><div class="sack-label">presents</div></div>
+    </div>
+    <div class="magic">
+      <div class="magic-label">✦ magic</div>
+      <div class="magic-bar"><div id="hud-magic"></div></div>
+    </div>
+  </div>
+  <canvas id="radar" width="200" height="200"></canvas>
+  <div id="indicators"></div>
+  <div id="floats"></div>
+  <div id="banner"><div id="banner-main"></div><div id="banner-sub"></div></div>
+  <div id="toast"></div>
+  <div id="frost"></div>
+  <div id="hint"></div>
+  <div id="speedlines"></div>
+</div>
+
+<div id="countdown" class="hidden"></div>
+
+<div id="pause" class="screen">
+  <div class="panel small">
+    <h2>Paused</h2>
+    <div class="menu">
+      <button id="btn-resume" class="btn primary">Resume</button>
+      <button id="btn-quit" class="btn">Return to Title</button>
+    </div>
+  </div>
+</div>
+
+<div id="results" class="screen">
+  <div class="panel results">
+    <div class="eyebrow">Dawn breaks over the village</div>
+    <h2 id="res-rank">Legendary Santa</h2>
+    <div class="res-score" id="res-score">0</div>
+    <div class="res-best" id="res-best"></div>
+    <div class="res-grid" id="res-grid"></div>
+    <div class="menu">
+      <button id="btn-again" class="btn primary">Fly Again</button>
+      <button id="btn-title" class="btn">Title</button>
+    </div>
+  </div>
+</div>
+
+<div id="touch-ui" class="hidden">
+  <div id="stick-base"><div id="stick-knob"></div></div>
+  <button id="touch-boost" class="touch-btn">BOOST</button>
+  <button id="touch-drop" class="touch-btn big">🎁</button>
+</div>
+
+<script>/*__MUSIC__*/</script>
+<script>/*__SCRIPT__*/</script>
+</body>
+</html>

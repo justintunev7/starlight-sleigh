@@ -1,0 +1,7 @@
+node_modules/
+dist/
+shots/
+.playwright-mcp/
+assets/music-raw/
+.impeccable/hook.cache.json
+.DS_Store
