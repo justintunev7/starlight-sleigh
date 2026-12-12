@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Generate the game's background music with the local ACE-Step 1.5 model.
 
-Run with the ACE-Step virtualenv python:
-  <ace-step>/.venv/bin/python scripts/gen_music.py <ace-step-root> <out-dir>
+Run with the ACE-Step virtualenv python, one track per process:
+  <ace-step>/.venv/bin/python scripts/gen_music.py <ace-step-root> <out-dir> title
+  <ace-step>/.venv/bin/python scripts/gen_music.py <ace-step-root> <out-dir> game
 
-Waits for the XL-SFT checkpoint download to finish, then renders two
-instrumental tracks (title, game) as WAV files into <out-dir>.
+Waits for the XL-SFT checkpoint download to finish, then renders the chosen
+instrumental track as a WAV file into <out-dir>/<track>.
+
+Memory: the first run was SIGKILLed during the VAE decode (default MPS decode
+chunk 512, no MPS cap). The settings below follow a run of the same XL model
+that worked on this machine: bf16 weights, small decode chunks, capped MPS pool.
 """
 
 import glob
@@ -13,8 +18,18 @@ import os
 import sys
 import time
 
+# Must be set before torch is imported.
+# The cap counts all GPU memory (MLX LM too): 0.5 (18.7 GB) failed at 12.1 + 8.7 GB.
+# 0.8 (~30 GB) leaves room for the VAE decode and stays well under the 41 GB that was killed.
+os.environ.setdefault("PYTORCH_MPS_HIGH_WATERMARK_RATIO", "0.8")
+os.environ.setdefault("PYTORCH_MPS_LOW_WATERMARK_RATIO", "0.6")
+os.environ.setdefault("ACESTEP_MPS_DTYPE", "bfloat16")
+os.environ.setdefault("ACESTEP_VAE_DECODE_CHUNK_SIZE", "128")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+
 ACE = os.path.abspath(sys.argv[1])
 OUT = os.path.abspath(sys.argv[2])
+ONLY = sys.argv[3] if len(sys.argv) > 3 else None
 os.makedirs(OUT, exist_ok=True)
 sys.path.insert(0, ACE)
 os.chdir(ACE)
@@ -57,10 +72,15 @@ from acestep.inference import GenerationParams, GenerationConfig, generate_music
 
 t0 = time.time()
 dit = AceStepHandler()
-msg, ok = dit.initialize_service(project_root=ACE, config_path=DIT, device="auto", offload_to_cpu=False)
+# use_mlx_dit=False: the MLX DiT keeps an extra fp32 copy of the XL decoder (~16 GB),
+# which with the 4B LM pushed the footprint to 41 GB and out of memory.
+msg, ok = dit.initialize_service(project_root=ACE, config_path=DIT, device="auto", offload_to_cpu=False, use_mlx_dit=False)
 print("DiT:", ok, msg, f"{time.time() - t0:.0f}s", flush=True)
 if not ok:
     sys.exit(1)
+# The MLX VAE decode was OOM-killed in the reference project; use the tiled torch decode.
+dit.use_mlx_vae = False
+dit.mlx_vae = None
 
 t0 = time.time()
 llm = LLMHandler()
@@ -102,6 +122,8 @@ TRACKS = [
 ]
 
 for tr in TRACKS:
+    if ONLY and tr["name"] != ONLY:
+        continue
     for attempt in range(2):
         t0 = time.time()
         params = GenerationParams(
@@ -131,4 +153,11 @@ for tr in TRACKS:
         # A timed-out run may leave its worker thread busy on the GPU; do not retry on top of it.
         if "timed out" in (res.status_message or ""):
             sys.exit(2)
+        # Out of memory will not change on a retry in the same process.
+        if "out of memory" in (res.status_message or ""):
+            break
+    else:
+        sys.exit(3)
+    if not res.success:
+        sys.exit(3)
 print("ALL DONE", flush=True)
